@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CARROM KING 001 | Admin Panel</title>
+<style>
+:root{--bg:#07090c;--panel:#11161d;--line:#27313c;--txt:#f4f7fa;--muted:#91a0ae;--green:#00e88f;--red:#ff5d67}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:22px}
+.wrap{max-width:980px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:10px 0 24px}
+h1{font-size:24px;margin:0}h2{font-size:18px;margin:0 0 16px}.muted{color:var(--muted);font-size:13px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;margin:14px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:13px}
+label{display:block;color:var(--muted);font-size:13px;margin:0 0 7px}
+input,select{width:100%;background:#090d12;color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:13px;font-size:15px;outline:none}
+input:focus,select:focus{border-color:var(--green)}
+button{border:0;border-radius:10px;padding:12px 15px;font-weight:700;cursor:pointer;background:var(--green);color:#04130c}
+button.secondary{background:#26313d;color:var(--txt)}button.danger{background:#4a1d24;color:#ffdce0}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.hidden{display:none!important}
+.notice{padding:12px;border-radius:10px;background:#17251f;color:#a8f5ce;font-size:13px;margin-top:12px}
+.error{background:#30191d;color:#ffc2c7}.toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:12px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted)}
+.key{font-family:monospace;color:var(--green);word-break:break-all}.pill{display:inline-block;padding:4px 8px;border-radius:20px;background:#1a3429;color:#9ff5c9;font-size:11px}.pill.off{background:#3a2024;color:#ffb9bf}
+.smallbtn{padding:7px 9px;font-size:12px}
+@media(max-width:600px){body{padding:13px}.card{padding:15px}.top{align-items:flex-start}table{min-width:700px}.tablewrap{overflow:auto}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><div><h1>CARROM KING 001</h1><div class="muted">Online License Admin Panel</div></div><button id="logoutBtn" class="secondary hidden">Logout</button></div>
+
+  <section id="loginCard" class="card">
+    <h2>Admin Login</h2>
+    <p class="muted">Sign in using your Firebase Admin account and enter the allowed Admin UID.</p>
+    <form id="loginForm">
+      <div class="grid">
+        <div><label for="email">Admin Gmail</label><input id="email" type="email" autocomplete="username" required></div>
+        <div><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required></div>
+        <div><label for="uid">Admin UID</label><input id="uid" type="text" autocomplete="off" required></div>
+      </div>
+      <div class="actions"><button type="submit">Login</button></div>
+    </form>
+    <div id="loginMsg" class="notice hidden"></div>
+  </section>
+
+  <main id="dashboard" class="hidden">
+    <section class="card">
+      <div class="toolbar"><div><h2>Create License Key</h2><div class="muted">Create random or custom keys and choose expiry/device allowance.</div></div><span class="pill">ADMIN</span></div>
+      <form id="keyForm">
+        <div class="grid">
+          <div><label for="keyMode">Key Type</label><select id="keyMode"><option value="auto">Automatic Key</option><option value="custom">Custom Key</option></select></div>
+          <div id="customWrap" class="hidden"><label for="customKey">Custom Key</label><input id="customKey" maxlength="64" placeholder="CK001-MY-CUSTOM-KEY"></div>
+          <div><label for="expiry">Expiry</label><select id="expiry"><option value="1">1 Day</option><option value="7">7 Days</option><option value="30" selected>30 Days</option><option value="90">90 Days</option><option value="custom">Custom Days</option><option value="lifetime">Lifetime</option></select></div>
+          <div id="customDaysWrap" class="hidden"><label for="customDays">Custom Days</label><input id="customDays" type="number" min="1" max="36500" value="14"></div>
+          <div><label for="deviceLimit">Device Limit</label><select id="deviceLimit"><option value="1">1 Phone</option><option value="2">2 Phones</option><option value="0">Unlimited Phones</option><option value="custom">Custom Number</option></select></div>
+          <div id="customDeviceWrap" class="hidden"><label for="customDeviceLimit">Custom Phone Count</label><input id="customDeviceLimit" type="number" min="1" max="10000" value="3"></div>
+        </div>
+        <div class="actions"><button type="submit">Generate & Save Key</button></div>
+      </form>
+      <div id="formMsg" class="notice hidden"></div>
+    </section>
+
+    <section class="card">
+      <div class="toolbar"><div><h2>Saved Keys</h2><div class="muted">Realtime list from Firebase Realtime Database.</div></div><button id="refreshBtn" class="secondary">Refresh</button></div>
+      <div class="tablewrap">
+      <table><thead><tr><th>Key</th><th>Expiry</th><th>Device Limit</th><th>Status</th><th>Actions</th></tr></thead><tbody id="keyRows"><tr><td colspan="5" class="muted">Loading...</td></tr></tbody></table>
+      </div>
+      <div id="listMsg" class="muted"></div>
+    </section>
+    <section class="card">
+      <h2>Important Note</h2>
+      <p class="muted">This panel stores license settings and lets the Admin manage keys. Device activation counting and Android-app verification are not implemented in this frontend-only starter. They require a trusted backend/API; do not treat a saved device-limit number as enforced until that API is connected.</p>
+    </section>
+  </main>
+</div>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getDatabase, ref, get, set, update, remove, onValue } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+import { firebaseConfig, ADMIN_UID } from "./firebase-config.js";
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getDatabase(app);
+const $ = id => document.getElementById(id);
+const loginCard=$("loginCard"), dashboard=$("dashboard"), logoutBtn=$("logoutBtn");
+let stopListening=null;
+
+function message(id,text,isError=false){const el=$(id);el.textContent=text;el.classList.remove("hidden","error");if(isError)el.classList.add("error");}
+function clearMessage(id){$(id).classList.add("hidden");}
+function showAdmin(user){
+  if(user && user.uid===ADMIN_UID){loginCard.classList.add("hidden");dashboard.classList.remove("hidden");logoutBtn.classList.remove("hidden");watchKeys();}
+  else {dashboard.classList.add("hidden");logoutBtn.classList.add("hidden");loginCard.classList.remove("hidden");if(user)message("loginMsg","This account is not the configured Admin UID.",true);}
+}
+onAuthStateChanged(auth,user=>showAdmin(user));
+
+$("loginForm").addEventListener("submit",async e=>{
+  e.preventDefault();clearMessage("loginMsg");
+  const email=$("email").value.trim(),password=$("password").value,enteredUid=$("uid").value.trim();
+  if(enteredUid!==ADMIN_UID){message("loginMsg","Admin UID does not match.",true);return;}
+  try{const credential=await signInWithEmailAndPassword(auth,email,password);if(credential.user.uid!==ADMIN_UID){await signOut(auth);message("loginMsg","Login denied: this Gmail does not belong to the configured Admin UID.",true);}}
+  catch(err){message("loginMsg",err.message||"Login failed.",true);}
+});
+logoutBtn.addEventListener("click",async()=>{if(stopListening)stopListening();await signOut(auth);});
+$("keyMode").addEventListener("change",()=> $("customWrap").classList.toggle("hidden",$("keyMode").value!=="custom"));
+$("expiry").addEventListener("change",()=> $("customDaysWrap").classList.toggle("hidden",$("expiry").value!=="custom"));
+$("deviceLimit").addEventListener("change",()=> $("customDeviceWrap").classList.toggle("hidden",$("deviceLimit").value!=="custom"));
+
+function randomKey(){const chars="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";const bytes=new Uint8Array(16);crypto.getRandomValues(bytes);let s="";for(let i=0;i<bytes.length;i++){s+=chars[bytes[i]%chars.length];if(i%4===3&&i!==15)s+="-";}return "UKM-"+s;}
+function getExpiry(){const choice=$("expiry").value;if(choice==="lifetime")return null;const days=choice==="custom"?Number($("customDays").value):Number(choice);if(!Number.isInteger(days)||days<1||days>36500)throw new Error("Expiry days must be between 1 and 36500.");return Date.now()+days*86400000;}
+function getLimit(){const choice=$("deviceLimit").value;const n=choice==="custom"?Number($("customDeviceLimit").value):Number(choice);if(choice==="custom"&&(!Number.isInteger(n)||n<1||n>10000))throw new Error("Custom phone limit must be between 1 and 10000.");return n;}
+
+$("keyForm").addEventListener("submit",async e=>{
+ e.preventDefault();clearMessage("formMsg");
+ try{
+  let key=$("keyMode").value==="custom"?$("customKey").value.trim().toUpperCase():randomKey();
+  if(!/^[A-Z0-9-]{5,64}$/.test(key))throw new Error("Key must be 5-64 characters and use only A-Z, 0-9 or hyphen.");
+  const expiresAt=getExpiry(),deviceLimit=getLimit();
+  const keyRef=ref(db,"licenses/"+key);
+  const existing=await get(keyRef);if(existing.exists())throw new Error("This key already exists. Choose another key.");
+  await set(keyRef,{key,createdAt:Date.now(),expiresAt,deviceLimit,status:"active",createdBy:auth.currentUser.uid,activatedDevices:{}});
+  message("formMsg","Key saved successfully: "+key);
+  $("keyForm").reset();$("customWrap").classList.add("hidden");$("customDaysWrap").classList.add("hidden");$("customDeviceWrap").classList.add("hidden");
+ }catch(err){message("formMsg",err.message||"Could not save key.",true);}
+});
+
+function formatExpiry(value){if(value===null||value===undefined)return "Lifetime";const d=new Date(value);return Number.isNaN(d.getTime())?"Invalid":d.toLocaleString();}
+function watchKeys(){
+ if(stopListening)stopListening();
+ const keysRef=ref(db,"licenses");
+ stopListening=onValue(keysRef,snap=>{
+  const rows=$("keyRows");rows.innerHTML="";
+  if(!snap.exists()){rows.innerHTML='<tr><td colspan="5" class="muted">No keys created yet.</td></tr>';return;}
+  const entries=Object.entries(snap.val()).sort((a,b)=>(b[1].createdAt||0)-(a[1].createdAt||0));
+  for(const [key,item] of entries){
+   const tr=document.createElement("tr");
+   const status=item.status==="active"?"Active":"Disabled";
+   const limit=Number(item.deviceLimit)===0?"Unlimited":item.deviceLimit+" phone(s)";
+   tr.innerHTML=`<td class="key"></td><td></td><td></td><td></td><td></td>`;
+   tr.children[0].textContent=key;tr.children[1].textContent=formatExpiry(item.expiresAt);tr.children[2].textContent=limit;
+   const pill=document.createElement("span");pill.className="pill"+(item.status==="active"?"":" off");pill.textContent=status;tr.children[3].append(pill);
+   const actions=document.createElement("div");actions.className="actions";
+   const toggle=document.createElement("button");toggle.className="smallbtn secondary";toggle.textContent=item.status==="active"?"Disable":"Enable";
+   toggle.onclick=()=>update(ref(db,"licenses/"+key),{status:item.status==="active"?"disabled":"active"});
+   const del=document.createElement("button");del.className="smallbtn danger";del.textContent="Delete";
+   del.onclick=async()=>{if(confirm("Delete key "+key+"?"))await remove(ref(db,"licenses/"+key));};
+   const edit=document.createElement("button");edit.className="smallbtn secondary";edit.textContent="Change expiry";
+   edit.onclick=async()=>{const input=prompt("Enter expiry days from now (0 = lifetime):","30");if(input===null)return;const days=Number(input);if(!Number.isInteger(days)||days<0||days>36500){alert("Enter 0 to 36500 days.");return;}await update(ref(db,"licenses/"+key),{expiresAt:days===0?null:Date.now()+days*86400000});};
+   actions.append(toggle,edit,del);tr.children[4].append(actions);rows.append(tr);
+  }
+ },err=>{$("listMsg").textContent=err.message;});
+}
+$("refreshBtn").addEventListener("click",()=>watchKeys());
+</script>
+</body>
+</html>
